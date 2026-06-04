@@ -84,6 +84,21 @@ class TraderSummary(BaseModel):
     top_positions: list[TraderPosition]
 
 
+class ConsensusHolder(BaseModel):
+    proxy_wallet: str
+    user_name: str
+    rank: int = Field(ge=1)
+    leaderboard_pnl: float
+    leaderboard_volume: float
+    verified_badge: bool = False
+    current_value: float
+    size: float
+    average_price: float
+    current_price: float
+    cash_pnl: float
+    percent_pnl: float
+
+
 class ConsensusPosition(BaseModel):
     id: str
     condition_id: str
@@ -104,6 +119,7 @@ class ConsensusPosition(BaseModel):
     smart_money_score: float = Field(ge=0)
     top_trader_weight_share: float = Field(ge=0, le=1)
     sample_traders: list[str]
+    holders: list[ConsensusHolder] = Field(default_factory=list)
 
 
 class DashboardStats(BaseModel):

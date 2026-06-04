@@ -12,6 +12,7 @@ from app.connectors.polymarket import (
 )
 from app.core.config import settings
 from app.models.domain import (
+    ConsensusHolder,
     ConsensusPosition,
     DashboardSnapshot,
     DashboardStats,
@@ -203,12 +204,12 @@ class TraderIntelligenceService:
     ) -> list[ConsensusPosition]:
         trader_weight_map = self._trader_weight_map(traders)
         total_trader_weight = sum(trader_weight_map.values()) or 1.0
-        grouped: dict[str, list[tuple[str, TraderPosition]]] = defaultdict(list)
+        grouped: dict[str, list[tuple[Any, TraderPosition]]] = defaultdict(list)
 
         for trader in traders:
             for position in self._actionable_positions(positions_by_wallet.get(trader.proxy_wallet, [])):
                 grouped[f"{position.condition_id}:{position.outcome}"].append(
-                    (trader.user_name, position)
+                    (trader, position)
                 )
 
         total_traders = len(traders) or 1
@@ -245,6 +246,27 @@ class TraderIntelligenceService:
                 ),
                 1,
             )
+            holders = sorted(
+                [
+                    ConsensusHolder(
+                        proxy_wallet=trader.proxy_wallet,
+                        user_name=trader.user_name,
+                        rank=trader.rank,
+                        leaderboard_pnl=trader.pnl,
+                        leaderboard_volume=trader.volume,
+                        verified_badge=trader.verified_badge,
+                        current_value=position.current_value,
+                        size=position.size,
+                        average_price=position.average_price,
+                        current_price=position.current_price,
+                        cash_pnl=position.cash_pnl,
+                        percent_pnl=position.percent_pnl,
+                    )
+                    for trader, position in entries
+                ],
+                key=lambda holder: holder.current_value,
+                reverse=True,
+            )
 
             consensus_positions.append(
                 ConsensusPosition(
@@ -266,7 +288,8 @@ class TraderIntelligenceService:
                     average_percent_pnl=average_percent_pnl,
                     smart_money_score=smart_money_score,
                     top_trader_weight_share=round(top_trader_weight_share, 3),
-                    sample_traders=[user_name for user_name, _ in entries[:4]],
+                    sample_traders=[holder.user_name for holder in holders[:4]],
+                    holders=holders,
                 )
             )
 
