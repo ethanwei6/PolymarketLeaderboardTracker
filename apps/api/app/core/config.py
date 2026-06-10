@@ -24,7 +24,6 @@ class Settings(BaseModel):
         "POLYMARKET_DATA_API_BASE", "https://data-api.polymarket.com"
     )
     leaderboard_limit: int = _env_int("LEADERBOARD_LIMIT", 500, minimum=1)
-    max_leaderboard_scan: int = _env_int("MAX_LEADERBOARD_SCAN", 500, minimum=1)
     leaderboard_batch_size: int = _env_int("LEADERBOARD_BATCH_SIZE", 50, minimum=1)
     target_shared_positions: int = _env_int("TARGET_SHARED_POSITIONS", 25, minimum=1)
     min_shared_holders: int = _env_int("MIN_SHARED_HOLDERS", 5, minimum=2)

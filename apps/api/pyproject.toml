@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "polymarket-trader-intelligence-api"
 version = "0.1.0"
-description = "API for Polymarket top trader intelligence and position aggregation."
+description = "FastAPI service for Polymarket top-trader research leads, consensus-risk aggregation, and daily market-intelligence reports."
 requires-python = ">=3.9"
 dependencies = [
   "fastapi>=0.115.0",

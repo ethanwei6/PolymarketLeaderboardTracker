@@ -2,6 +2,7 @@
   "name": "polymarket-trader-intelligence-dashboard",
   "private": true,
   "version": "0.1.0",
+  "description": "React dashboard for researching Polymarket top-trader exposure, concentration risk, and market movement signals.",
   "type": "module",
   "scripts": {
     "dev": "vite",

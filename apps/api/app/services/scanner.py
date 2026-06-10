@@ -159,25 +159,20 @@ class TraderIntelligenceService:
     def _fetch_candidate_trader_page(self, batch_size: int, offset: int) -> list[Any]:
         candidates: list[Any] = []
         seen_wallets: set[str] = set()
-        leaderboard_slices = [
-            (settings.leaderboard_time_period, settings.leaderboard_order_by),
-            ("ALL", "PNL"),
-            ("WEEK", "PNL"),
-        ]
-
-        for time_period, order_by in leaderboard_slices:
-            for trader in self.leaderboard_connector.fetch_page(
-                batch_size,
-                offset,
-                time_period=time_period,
-                order_by=order_by,
-            ):
-                if trader.proxy_wallet in seen_wallets:
-                    continue
-                seen_wallets.add(trader.proxy_wallet)
-                candidates.append(trader)
-                if len(candidates) >= batch_size:
-                    return candidates
+        for trader in self.leaderboard_connector.fetch_page(
+            batch_size,
+            offset,
+            time_period=settings.leaderboard_time_period,
+            order_by=settings.leaderboard_order_by,
+        ):
+            if trader.proxy_wallet in seen_wallets:
+                continue
+            if trader.rank > settings.leaderboard_limit:
+                continue
+            seen_wallets.add(trader.proxy_wallet)
+            candidates.append(trader)
+            if len(candidates) >= batch_size:
+                return candidates
         return candidates
 
     def _build_trader_summaries(
