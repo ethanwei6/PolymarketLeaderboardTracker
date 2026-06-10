@@ -67,6 +67,20 @@ export type SnapshotResponse = {
     smart_money_score: number;
     top_trader_weight_share: number;
     sample_traders: string[];
+    holders?: Array<{
+      proxy_wallet: string;
+      user_name: string;
+      rank: number;
+      leaderboard_pnl: number;
+      leaderboard_volume: number;
+      verified_badge: boolean;
+      current_value: number;
+      size: number;
+      average_price: number;
+      current_price: number;
+      cash_pnl: number;
+      percent_pnl: number;
+    }>;
   }>;
   warnings: string[];
 };

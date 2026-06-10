@@ -22,6 +22,15 @@
   box-sizing: border-box;
 }
 
+h1,
+h2,
+h3,
+p,
+span,
+strong {
+  overflow-wrap: anywhere;
+}
+
 body {
   margin: 0;
   min-width: 320px;
@@ -39,6 +48,7 @@ button {
   max-width: 1440px;
   margin: 0 auto;
   padding: 32px 20px 48px;
+  min-width: 0;
 }
 
 .hero {
@@ -109,6 +119,7 @@ button {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;
+  min-width: 0;
 }
 
 .status-banner,
@@ -129,6 +140,7 @@ button {
 
 .section-card {
   padding: 22px;
+  min-width: 0;
 }
 
 .section-card__header {
@@ -165,6 +177,7 @@ button {
   border-radius: 20px;
   background: rgba(255, 255, 255, 0.025);
   border: 1px solid rgba(255, 255, 255, 0.06);
+  min-width: 0;
 }
 
 .opportunity-card__topline,
@@ -265,5 +278,37 @@ button {
 
   .hero__content h1 {
     max-width: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .app-shell {
+    padding: 20px 12px 36px;
+  }
+
+  .hero__content,
+  .hero__metrics,
+  .section-card {
+    border-radius: 16px;
+    padding: 16px;
+  }
+
+  .opportunity-card,
+  .match-card,
+  .approval-card,
+  .position-card {
+    border-radius: 14px;
+    padding: 14px;
+  }
+
+  .metric-row,
+  .venues {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .metric-row > div,
+  .venues > div {
+    min-width: 0;
   }
 }

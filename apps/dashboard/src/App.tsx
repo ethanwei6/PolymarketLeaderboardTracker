@@ -17,6 +17,28 @@ function formatMoney(value: number) {
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000";
 
+type ConsensusPosition = SnapshotResponse["consensus_positions"][number];
+
+function getTopHolderShare(position: ConsensusPosition) {
+  const holderValues = position.holders?.map((holder) => holder.current_value) ?? [];
+  const topHolderValue = Math.max(0, ...holderValues);
+  if (position.total_current_value <= 0) {
+    return 0;
+  }
+  return topHolderValue / position.total_current_value;
+}
+
+function getRiskLabel(position: ConsensusPosition) {
+  const topHolderShare = getTopHolderShare(position);
+  if (topHolderShare >= 0.5) {
+    return "whale review";
+  }
+  if (position.holder_count >= 10 && topHolderShare <= 0.33) {
+    return "broad cluster";
+  }
+  return "manual review";
+}
+
 export default function App() {
   const [snapshot, setSnapshot] = useState<SnapshotResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -49,6 +71,7 @@ export default function App() {
 
   const consensus = snapshot?.consensus_positions ?? [];
   const traders = snapshot?.traders ?? [];
+  const tradersWithPositions = traders.filter((summary) => summary.open_position_count > 0);
   const topConsensus = consensus.slice(0, 6);
   const topCrowded = [...consensus]
     .sort((left, right) => right.holder_count - left.holder_count)
@@ -61,15 +84,19 @@ export default function App() {
           <p className="eyebrow">Market Intelligence Project</p>
           <h1>Polymarket Top Trader Intelligence</h1>
           <p className="hero__lede">
-            Track what the highest-ranked Polymarket traders are holding, aggregate
-            their current positions into consensus signals, and surface crowded,
-            high-conviction markets in one intuitive dashboard.
+            Surface where top-ranked Polymarket traders are exposed, separate broad
+            clusters from fragile crowding, and build a faster review queue for
+            independent trade diligence.
           </p>
         </div>
         <div className="hero__metrics">
           <div className="metric">
             <span>Tracked traders</span>
             <strong>{snapshot?.stats.tracked_traders ?? 0}</strong>
+          </div>
+          <div className="metric">
+            <span>With positions</span>
+            <strong>{snapshot?.stats.traders_with_positions ?? 0}</strong>
           </div>
           <div className="metric">
             <span>Consensus positions</span>
@@ -95,18 +122,18 @@ export default function App() {
       ))}
 
       <main className="dashboard-grid">
-        <SectionCard title="Smart Money Board" eyebrow="Highest Signal">
+        <SectionCard title="Diligence Queue" eyebrow="Consensus Leads">
           <div className="stack">
             {topConsensus.map((position) => (
               <article key={position.id} className="opportunity-card">
                 <div className="opportunity-card__topline">
-                  <span className="pill pill--ready">{position.smart_money_score} score</span>
+                  <span className="pill pill--ready">{getRiskLabel(position)}</span>
                   <span className="pill pill--muted">{position.category}</span>
                 </div>
                 <h3>
                   {position.title} <span className="highlight-outcome">{position.outcome}</span>
                 </h3>
-                <p>{position.sample_traders.join(", ")}</p>
+                <p>Sample holders: {position.sample_traders.join(", ")}</p>
                 <div className="metric-row">
                   <div>
                     <span>Holders</span>
@@ -117,8 +144,12 @@ export default function App() {
                     <strong>{formatMoney(position.total_current_value)}</strong>
                   </div>
                   <div>
-                    <span>Potential return</span>
-                    <strong>{formatPct(position.potential_return, 1)}</strong>
+                    <span>Current price</span>
+                    <strong>{formatPct(position.current_price, 1)}</strong>
+                  </div>
+                  <div>
+                    <span>Top holder share</span>
+                    <strong>{formatPct(getTopHolderShare(position), 0)}</strong>
                   </div>
                 </div>
               </article>
@@ -129,7 +160,7 @@ export default function App() {
           </div>
         </SectionCard>
 
-        <SectionCard title="Crowded Positions" eyebrow="Breadth First">
+        <SectionCard title="Crowding Risk Review" eyebrow="Breadth First">
           <div className="stack">
             {topCrowded.map((position) => (
               <article key={position.id} className="match-card">
@@ -155,7 +186,7 @@ export default function App() {
                 <div className="warning-box">
                   <p>
                     Aggregate current value: {formatMoney(position.total_current_value)} ·
-                    potential return {formatPct(position.potential_return, 1)}
+                    top holder share {formatPct(getTopHolderShare(position), 0)}
                   </p>
                 </div>
               </article>
@@ -166,9 +197,9 @@ export default function App() {
           </div>
         </SectionCard>
 
-        <SectionCard title="Leaderboard Traders" eyebrow="Who We Track">
+        <SectionCard title="Tracked Traders With Positions" eyebrow="Who We Track">
           <div className="stack">
-            {traders.slice(0, 8).map((summary) => (
+            {tradersWithPositions.slice(0, 8).map((summary) => (
               <article key={summary.trader.proxy_wallet} className="approval-card">
                 <div className="match-card__header">
                   <div>
@@ -206,8 +237,8 @@ export default function App() {
                 </div>
               </article>
             ))}
-            {!loading && traders.length === 0 ? (
-              <div className="empty-state">No leaderboard traders are currently available.</div>
+            {!loading && tradersWithPositions.length === 0 ? (
+              <div className="empty-state">No tracked traders with actionable positions are currently available.</div>
             ) : null}
           </div>
         </SectionCard>
@@ -215,11 +246,10 @@ export default function App() {
         <SectionCard title="Methodology" eyebrow="How To Read This">
           <div className="stack">
             <article className="position-card">
-              <h3>Smart Money Score</h3>
+              <h3>Use As A Review Queue</h3>
               <p>
-                A heuristic that combines breadth across tracked traders, rank-weighted holder
-                share, and aggregate current value. Higher scores mean a position is held by
-                more top-ranked traders with more dollars behind it.
+                The dashboard surfaces markets for follow-up diligence. It is not a copy-trading
+                tool, and a crowded top-trader position is not automatically a good entry.
               </p>
             </article>
             <article className="position-card">
@@ -242,8 +272,8 @@ export default function App() {
             <article className="position-card">
               <h3>MVP Boundaries</h3>
               <p>
-                This version tracks current positions only. The storage layer is already set up
-                so we can add historical snapshots and changes in crowding later.
+                This version tracks current positions only. Review resolution rules, liquidity,
+                timing, and whether large holders may be exiting before placing any trade.
               </p>
             </article>
           </div>
